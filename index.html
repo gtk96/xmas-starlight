@@ -130,18 +130,20 @@ for(let k=0;k<32;k++){const r=random(27981+k),a=r()*TAU,u=.10+.81*r(),rad=(1.07+
       ctx.fillStyle=g.ribbon;ctx.fillRect(-gh*.061,-gh*.49,gh*.122,gh*1.24);ctx.fillStyle="rgba(255,251,220,.33)";ctx.fillRect(-gh*.061,-gh*.49,gh*.026,gh*1.24);ctx.strokeStyle=g.ribbon;ctx.lineWidth=gh*.068;ctx.beginPath();ctx.moveTo(0,-gh*.5);ctx.bezierCurveTo(-gh*.70,-gh*1.05,-gh*.45,-gh*.30,0,-gh*.5);ctx.bezierCurveTo(gh*.60,-gh*1.06,gh*.53,-gh*.35,0,-gh*.5);ctx.stroke();ctx.restore();}
     // Floating dust gives the crown some depth without hiding its outline.
     for(let i=0;i<42;i++){const a=i*TAU/42+t*.04,r=7+Math.sin(i*2.64)*3;const p=T(r*Math.cos(a),-27+Math.sin(a*2.9+t*.52)*26,r*Math.sin(a));const q=.25+.40*Math.max(0,p.d/32);ctx.fillStyle=`rgba(236,213,168,${q})`;ctx.beginPath();ctx.arc(p.x,p.y,.5+rnd()*1.3,0,TAU);ctx.fill();}
-    if(idleGift>1.45){bursts=[];idleGift=0;}ctx.globalAlpha=1;for(const b of bursts){ctx.save();ctx.translate(b.x+b.vx*b.age,b.y+b.vy*b.age+H*.10*b.age*b.age);ctx.rotate(b.age*6+b.x);ctx.globalAlpha=Math.max(0,1-b.age/b.life)*.89;ctx.fillStyle=b.color;ctx.fillRect(-b.size*.42,-b.size*.8,b.size*.84,b.size*1.6);ctx.restore();}ctx.globalAlpha=1;
+    if(idleGift>1.45){bursts=[];idleGift=0;}ctx.globalAlpha=1;for(const b of bursts){ctx.save();ctx.translate(b.x+b.vx*b.age,b.y+b.vy*b.age+h*.10*b.age*b.age);ctx.rotate(b.age*6+b.x);ctx.globalAlpha=Math.max(0,1-b.age/b.life)*.89;ctx.fillStyle=b.color;ctx.fillRect(-b.size*.42,-b.size*.8,b.size*.84,b.size*1.6);ctx.restore();}ctx.globalAlpha=1;
     stats.backgroundDrawn=true;stats.ellipse=Math.round(Math.max(w,h)*.46);
   }
   function frame(ms){
     if(!running)return;const t=still?0:ms/1000;
     yaw+=.24*(1/60);tilt+=(targetTilt-tilt)*.12;cool+=(targetLight-cool)*.14;light=cool;
-    for(const b of bursts)b.age=Math.min(b.life,b.age+1/60);idleGift+=1/60;
+    const dt=Math.min(.055,Math.max(.001,(ms-lastStamp)/1000));for(const b of bursts)b.age=Math.min(b.life,b.age+dt);idleGift+=dt;
     draw(t);stats.frames++;stats.last=performance.now();stats.status="running";lastTick=ms;lastStamp=performance.now();request=requestAnimationFrame(frame);
   }
   function stop(){running=false;cancelAnimationFrame(request);}
   function launch(){if(still||reducedMotion.matches||running)return;running=true;lastStamp=performance.now();request=requestAnimationFrame(frame);}
-  lightButton.addEventListener("click",()=>{targetLight=targetLight?0:1;lit=!!targetLight;lightButton.textContent=targetLight?"冰蓝星光 · 已亮":"点亮彩灯";lightButton.setAttribute("aria-pressed",String(Boolean(targetLight)));if(reducedMotion.matches||still){light=targetLight;try{draw(still?0:(performance.now()-t0)/1000);}catch(e){error(e);}}});  let drag=false,px=0,py=0,dragStart={x:w*.5,y:h*.4};canvas.addEventListener("pointerdown",e=>{drag=true;dragStart={x:e.clientX*ratio,y:e.clientY*ratio};px=e.clientX;py=e.clientY;hint.textContent="松开手，星光会继续转";canvas.setPointerCapture?.(e.pointerId);});
+  lightButton.addEventListener("click",()=>{targetLight=targetLight?0:1;lit=!!targetLight;if(!targetLight){cool=0;light=0;}lightButton.textContent=targetLight?"冰蓝星光 · 已亮":"点亮彩灯";lightButton.setAttribute("aria-pressed",String(Boolean(targetLight)));if(reducedMotion.matches||still){light=targetLight;try{draw(still?0:(performance.now()-t0)/1000);}catch(e){error(e);}}});
+  let drag=false,px=0,py=0;
+  canvas.addEventListener("pointerdown",e=>{drag=true;px=e.clientX;py=e.clientY;hint.textContent="按住摇动，松开后继续转";canvas.setPointerCapture?.(e.pointerId);});
   canvas.addEventListener("pointermove",e=>{if(!drag)return;yaw+=(e.clientX-px)*.007;targetTilt=Math.max(-.67,Math.min(.26,targetTilt+(e.clientY-py)*.004));if(still||reducedMotion.matches){tilt=targetTilt;}px=e.clientX;py=e.clientY;});
   const colorSets=[["#ffd58e","#fff3cd","#ffac95","#ed7188"],["#96e6ff","#deffff","#6897ff","#c5b2ff"],["#ffe59c","#f9ac89","#b6f0c7","#ffecca"]];
   const burstSpecs=[{dx:0,dy:-2,delay:0,duration:2.45,radius:.145,size:1,spark:96},{dx:6.3,dy:-4.8,delay:.13,duration:2.35,radius:.105,size:.68,spark:50},{dx:-7.1,dy:-5.3,delay:.27,duration:2.19,radius:.092,size:.61,spark:44},{dx:4,dy:4.5,delay:.43,duration:2.25,radius:.088,size:.64,spark:48},{dx:-5.1,dy:3.4,delay:.65,duration:2.08,radius:.082,size:.53,spark:42}];
@@ -153,8 +155,13 @@ for(let k=0;k<32;k++){const r=random(27981+k),a=r()*TAU,u=.10+.81*r(),rad=(1.07+
     document.getElementById("gift").classList.toggle("is-awake",Boolean(t));const message=document.getElementById("giftNote");message.textContent=still?"金色星光，已点亮":t%2<.45?"金色星光，已点亮":"再来一串，星光接力";if(still||reducedMotion.matches){lightButton.disabled=true;lightButton.title="减少动态效果模式下，灯光保持金色";}redraw();
   }
   function redraw(){if(still||reducedMotion.matches){if(!running)draw(0);}}
-  function fire(){const rect=document.getElementById("gift").getBoundingClientRect();bursts=Array.from({length:52},(_,i)=>{const a=i*TAU/52+(i%5)*.083;return {x:(rect.left+rect.width*.51)*ratio,y:(rect.top+rect.height*.39)*ratio,vx:Math.cos(a)*(35+(i%7)*13)*ratio,vy:Math.sin(a)*(30+(i%5)*12)*ratio,age:0,life:1.0+(i%6)*.21,size:(1.6+(i%4)*.57)*ratio,color:["#ffde9a","#f9af83","#fff0cc","#a6d7e8"][i%4]};});idleGift=0;document.getElementById("giftNote").textContent="金色星光，已点亮";if(reducedMotion.matches||still){draw(still?0:(performance.now()-t0)/1000);return;}launch();}
+  function fire(){
+    const rect=document.getElementById("gift").getBoundingClientRect(),s=Math.min(w,h),x=(rect.left+rect.width*.51)*ratio,y=(rect.top+rect.height*.24)*ratio;
+    bursts=Array.from({length:52},(_,i)=>{const a=i*TAU/52+(i%5)*.083,life=1.05+(i%6)*.21;return {x,y,vx:Math.cos(a)*(.025+(i%7)*.012)*s,vy:Math.sin(a)*(.045+(i%5)*.016)*s,age:0,life,size:s*(.0044+(i%4)*.0021),color:["#ffde9a","#f9af83","#fff0cc","#a6d7e8"][i%4]};});idleGift=0;
+    document.getElementById("giftNote").textContent="金色星光，已点亮";if(reducedMotion.matches||still){draw(still?0:(performance.now()-t0)/1000);return;}launch();
+  }
   document.getElementById("gift").addEventListener("click",fire);
+  lightButton.addEventListener("click",()=>{lit=!!targetLight;if(!lit){cool=0;light=0;}lightButton.setAttribute("aria-pressed",String(lit));if(reducedMotion.matches||still){light=cool;try{draw(0);}catch(e){error(e);}}});
   const release=()=>{drag=false;hint.textContent="拖动星光，拨动这棵树";};canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
   function error(e){stop();stats.status="unavailable";stats.error=String(e);document.getElementById("message").textContent="当前浏览器未能显示这棵树，请更新浏览器或开启图形加速后重试。";document.getElementById("notice").hidden=false;hint.textContent="";}
   document.getElementById("fullscreen").addEventListener("click",async()=>{const root=document.documentElement;try{if(document.fullscreenElement)await document.exitFullscreen();else if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();else throw Error("No system fullscreen");}catch(e){document.getElementById("message").textContent=e.message==="No system fullscreen"?"当前浏览器未开放全屏，可使用设备自带的全屏按钮。":"点击画面后，再点「全屏看树」即可全屏。";document.getElementById("notice").hidden=false;document.getElementById("retry").hidden=true;}});
